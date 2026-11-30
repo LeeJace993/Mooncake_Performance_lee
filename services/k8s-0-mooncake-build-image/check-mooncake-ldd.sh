@@ -2,7 +2,7 @@
 
 set -u
 
-ROOT=/home/Mooncake/outputs
+ROOT="${MOONCAKE_OUTPUTS:-/home/Mooncake/outputs}"
 
 export LD_LIBRARY_PATH="${ROOT}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
@@ -13,12 +13,28 @@ ELF_FILES=(
     "${ROOT}/bin/stress_cluster_bench"
     "${ROOT}/lib/libasio.so"
     "${ROOT}/lib/libetcd_wrapper.so"
+    # NoF vsegment 特有：target 注册 / kvtest 压测，缺失必须在这里暴露
+    "${ROOT}/bin/nof_register"
+    "${ROOT}/bin/nof_unregister"
+    "${ROOT}/bin/mooncake_kvtest"
 )
 
 declare -A VISITED
 declare -A MISSING
 
 QUEUE=("${ELF_FILES[@]}")
+
+# NoF（host-only SPDK，已与 GDR 解耦）依赖系统 liburma，不是改造过的
+# /usr/local/gdr-umdk/lib/liburma.so。这里提前给出明确原因，避免下面只看到
+# 一串 "liburma.so => not found"。
+if ! compgen -G "/usr/lib*/liburma.so*" >/dev/null; then
+    echo "[ERROR] 基础镜像缺系统 liburma（/usr/lib*/liburma.so*）"
+    echo "[ERROR] NoF 镜像需要系统 liburma RPM；不要依赖 GDR 定制库"
+    MISSING["system-liburma"]="NOT_FOUND"
+fi
+if ! compgen -G "/usr/lib*/liburma_common.so*" >/dev/null; then
+    echo "[WARN] 未找到系统 liburma_common.so*（若 ldd 无报错可忽略）"
+fi
 
 echo "============================================================"
 echo "Mooncake ELF Recursive Dependency Check"
