@@ -1,0 +1,30 @@
+{
+  "_note": "NoF recall: Pod networking; node count and URMA devices discovered at runtime; no per-node address/device mapping.",
+  "venvs": {},
+  "controller": {
+    "ip": "198.51.100.11",
+    "ssh_user": "root",
+    "ssh_port": 22,
+    "ssh_key": "~/.ssh/id_ed25519",
+    "passwd_env": "",
+    "kubectl": "/usr/local/bin/kubectl",
+    "kubeconfig": ""
+  },
+  "k8s": {
+    "namespace": "mooncake-bench-nof-recall",
+    "kubecontext": "",
+    "image": "mooncake-runtime-nof-vsegment:202611302335.2749a7a3",
+    "template": "configs/_k8s/templates/benchmark-nof-pod.yaml.tpl",
+    "deployment_template": "configs/_k8s/templates/benchmark-nof-deployment.yaml.tpl",
+    "controller_workspace": "/home/user/Mooncake-Performance-readcache-v2",
+    "pod_workspace": "/tmp/Mooncake-Performance",
+    "urma_dev": "raw",
+    "target_namespace": "mooncake-nof-recall",
+    "target_pod_label": "app=mooncake-store",
+    "master_pod_label": "app=mooncake-master",
+    "target_log_root": "/var/log/mooncake/store",
+    "target_raid_bdev": "",
+    "target_snapshot": true,
+    "cpu_isolation": "disjoint-v2"
+  }
+}

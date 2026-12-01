@@ -1,0 +1,75 @@
+{
+  "_note": "复制本文件为 cluster.json 并按实际环境修改后使用。passwd 可选：SSH 密码认证（paramiko 纯 Python 实现，无需外部 sshpass；Windows 原生编排机可用；明文存储，cluster.json 已 gitignored）。缺省 = 密钥登录（ssh_key 空 = 默认密钥 + ssh-agent）",
+  "venvs": {
+    "mooncake-benchmark": "~/venvs/mooncake-benchmark/bin/python",
+    "dev": "~/venvs/dev/bin/python"
+  },
+  "_exclude_cpus_note": "保留核（系统进程/其他用户）：从本节点所有 client 的绑核中剔除，节点级 nodes.<name>.exclude_cpus 覆盖全局；如 \"0-7,64-71\"",
+  "exclude_cpus": "",
+  "nodes": {
+    "store1": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "node1": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "reader_node1": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "reader_node2": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "reader_node3": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "reader_node4": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "writer_node1": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    },
+    "writer_node2": {
+      "ip": "127.0.0.1",
+      "fabric_ip": "127.0.0.1",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": "",
+      "passwd": ""
+    }
+  }
+}

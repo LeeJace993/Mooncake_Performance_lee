@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${MOONCAKE_NAMESPACE}
+  labels:
+    mooncake.openai.com/managed-by: nof-vsegment-recall
+    mooncake.openai.com/bdev-mode: "${BDEV_MODE}"
+    mooncake.openai.com/nvme-allocation: "shared-ledger-v1"
+    mooncake.openai.com/ssd-count: "${SSD_COUNT}"

@@ -1,0 +1,27 @@
+{
+  "scenario": "basic",
+  "operation": "get_buffer",
+  "batch_size": 1,
+  "protocol": "ub",
+  "client_node": "reader_node3",
+  "key_prefix": "mc_bench",
+  "key_count": 500,
+  "data_size": ["8MB"],
+  "duration": 60,
+  "target_qps": 100000,
+  "numa_bind": true,
+  "k8s_numa_node": 0,
+  "params": [
+    {
+      "num_clients": 1,
+      "num_threads": 1
+    }
+  ],
+  "warmup": {
+    "key_count": 20,
+    "data_size": "1MB",
+    "num_clients": 1,
+    "num_threads": 1
+  },
+  "work_mode": "get"
+}

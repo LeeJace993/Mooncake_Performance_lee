@@ -1,0 +1,17 @@
+{
+  "_note": "NoF rank: client addresses use POD_IP; URMA device/EID pairs are discovered inside each Pod. Raw smoke uses a 16 MiB local buffer; Pod hugepage limits and target iobuf are separate budgets.",
+  "_master_type_comment": "Client setup discovers the master via etcd; whole-pool registration reuses the connected client (requires rebuilt kvtest).",
+  "master_type": "etcd",
+  "etcd_endpoints": "etcd://mooncake-etcd.mooncake-nof-rank.svc.cluster.local:17779",
+  "venv": "",
+  "local_buffer_size": "1GB",
+  "store_total_size": "100GB",
+  "tenant_id": "default",
+  "random_seed": 42,
+  "protocol": {
+    "ub": {
+      "device": "auto"
+    }
+  },
+  "master_metrics_url": "http://mooncake-master.mooncake-nof-rank.svc.cluster.local:17703/metrics"
+}

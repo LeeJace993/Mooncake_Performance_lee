@@ -1,0 +1,54 @@
+__pycache__/
+*.pyc
+
+.vscode
+
+!/outputs/*
+!outputs/.gitkeep
+
+scripts/env.sh
+configs/*
+!configs/cluster.example.json
+!configs/global.example.json
+!configs/basic
+!configs/pipeline
+!configs/kvtest
+!configs/_spdiag_trees
+!configs/_ssh
+!configs/_k8s
+
+示例.xlsx
+
+schedule/plan.json
+
+.state
+
+mock/cluster.json
+
+webui/data/
+webui/backups/
+
+
+# --- outputs 入库 (2026-12-01 撤销 2026-11-30 的整体排除) ------------------
+# outputs/ 不再整体 ignore: samples.csv / summary.json / 出图 PNG 均入库。
+# 仅排除可再生成的原始 per-instance glog (单体可达 87MB, 占目录体积大头,
+# 推送远端代价过高)。需要留档的单个 glog 用 git add -f 显式添加。
+/outputs/**/*.log.glog
+/outputs/**/*.log.glog.*
+
+# --- 本包 outputs 恢复入库 (2026-12-01) --------------------------------------
+# 上层 k8s_deploy/.gitignore 按类型排除 samples.csv / png / kv*.log / *.json,
+# 本包的历史遗留规则也曾整体排除 /outputs/。按 2026-12-01 要求撤销:
+# outputs/ 下除原始 glog 外全部入库。以下负向规则置于本文件(目录层级更深,
+# 优先级高于上层), 逐类放行; 目录本身未被任何规则排除, re-include 生效。
+!outputs/**
+!outputs/**/
+!outputs/**/*.samples.csv
+!outputs/**/*.samples.csv.*
+!outputs/**/*.png
+!outputs/**/*.log
+!outputs/**/*.log.exitrc
+!outputs/**/*.nohup
+!outputs/**/*.csv
+!outputs/**/*.json
+# target_logs/ 是 Service 侧快照, 可能含大 nvmf_tgt.log, 维持排除。

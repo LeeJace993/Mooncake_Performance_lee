@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Patch the image's takeover script in /tmp. Fail if either expected block has
+# changed, so a new image cannot silently fall back to the default hugepage pool.
+set -euo pipefail
+
+if [[ $# -ne 2 ]]; then
+    echo "usage: $0 <image-takeover-script> <patched-output>" >&2
+    exit 2
+fi
+
+python3 - "$1" "$2" <<'PY'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1])
+output = Path(sys.argv[2])
+script = source.read_text()
+
+old_pages = '''TOTAL_HP=$(awk '/^HugePages_Total/{print $2}' /proc/meminfo)
+if [ "${TOTAL_HP:-0}" -lt "$HUGE_PAGES" ]; then
+    info "HugePages_Total=${TOTAL_HP:-0} < $HUGE_PAGES，尝试补齐"
+    echo "$HUGE_PAGES" > /proc/sys/vm/nr_hugepages 2>/dev/null || warn "写 nr_hugepages 失败"
+    TOTAL_HP=$(awk '/^HugePages_Total/{print $2}' /proc/meminfo)
+    [ "${TOTAL_HP:-0}" -ge "$HUGE_PAGES" ] || abort "HugePages 不足($TOTAL_HP)，nvmf_tgt 起不来"
+else
+    info "HugePages_Total=$TOTAL_HP 足够"
+fi'''
+
+new_pages = '''HP_2M_DIR=/sys/kernel/mm/hugepages/hugepages-2048kB
+[ -r "$HP_2M_DIR/nr_hugepages" ] || abort "找不到 2 MiB hugepage 池: $HP_2M_DIR"
+HP_MOUNT_OPTS=$(awk '$2 == "/dev/hugepages" && $3 == "hugetlbfs" {print $4; exit}' /proc/mounts)
+case ",$HP_MOUNT_OPTS," in
+    *,pagesize=2M,*) info "/dev/hugepages 已按 2 MiB 挂载" ;;
+    *) abort "容器内 /dev/hugepages 不是 pagesize=2M hugetlbfs（options=$HP_MOUNT_OPTS）；调整宿主机后需重建 Pod" ;;
+esac
+TOTAL_HP=$(cat "$HP_2M_DIR/nr_hugepages")
+[ "$TOTAL_HP" -ge "$HUGE_PAGES" ] || abort "2 MiB hugepages=$TOTAL_HP < $HUGE_PAGES；先在宿主机预留大页"
+HP_FREE=$(cat "$HP_2M_DIR/free_hugepages")
+[ "$HP_FREE" -ge "$HUGE_PAGES" ] || abort "空闲 2 MiB hugepages=$HP_FREE < $HUGE_PAGES"'''
+
+old_args = 'TGT_ARGS=(-m "$COREMASK")'
+new_args = 'TGT_ARGS=(-m "$COREMASK" --huge-dir /dev/hugepages)'
+
+if script.count(old_pages) == 1 and script.count(old_args) == 1:
+    patched = script.replace(old_pages, new_pages, 1).replace(old_args, new_args, 1)
+    mode = "legacy image patched at runtime"
+elif ('HP_2M_DIR=/sys/kernel/mm/hugepages/hugepages-2048kB' in script
+      and 'TGT_ARGS=(-m "$COREMASK" --huge-dir "$HUGE_DIR" -r "$RPC_SOCKET")' in script
+      and 'NOF_HUGEPAGES_MODE' in script):
+    patched = script
+    mode = "source image already fixed"
+else:
+    raise SystemExit("takeover patch refused: source matches neither the known legacy image nor the fixed 2 MiB implementation")
+if '/proc/sys/vm/nr_hugepages' in patched:
+    raise SystemExit("takeover patch refused: default hugepage pool write remains")
+output.write_text(patched)
+output.chmod(0o700)
+print(f"Patched takeover script: {source} -> {output} ({mode}; 2 MiB mount, --huge-dir)")
+PY
+bash -n "$2"

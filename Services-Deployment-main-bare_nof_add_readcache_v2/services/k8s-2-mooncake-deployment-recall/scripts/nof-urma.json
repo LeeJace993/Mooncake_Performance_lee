@@ -1,0 +1,6 @@
+{
+  "device_type": "bonding",
+  "device": "auto",
+  "network": "optical",
+  "eid_index": 0
+}

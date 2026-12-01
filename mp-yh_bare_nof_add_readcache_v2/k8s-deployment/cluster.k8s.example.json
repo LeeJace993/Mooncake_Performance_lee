@@ -1,0 +1,21 @@
+{
+  "_note": "旧版手动脚手架示例；自动编排请使用 configs/_k8s/cluster.example.json（controller-only + 自动 namespace/pod）。",
+  "venvs": {},
+  "controller": {
+    "ip": "127.0.0.1",
+    "ssh_user": "root",
+    "ssh_port": 22,
+    "ssh_key": "",
+    "passwd": "",
+    "kubectl": "kubectl",
+    "kubeconfig": ""
+  },
+  "k8s": {
+    "namespace": "mooncake-bench",
+    "kubecontext": "",
+    "image": "<REPLACE-WITH-YOUR-BENCHMARK-IMAGE>",
+    "template": "configs/_k8s/templates/benchmark-pod.yaml.tpl",
+    "controller_workspace": "/tmp/Mooncake-Performance",
+    "pod_workspace": "/tmp/Mooncake-Performance"
+  }
+}

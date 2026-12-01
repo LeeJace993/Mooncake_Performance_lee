@@ -1,0 +1,21 @@
+{
+  "_note": "k8s两节点冒烟环境",
+  "venvs": {},
+  "controller": {
+    "ip": "198.51.100.11",
+    "ssh_user": "root",
+    "ssh_port": 22,
+    "ssh_key": "",
+    "passwd": "",
+    "kubectl": "/usr/local/bin/kubectl",
+    "kubeconfig": ""
+  },
+  "k8s": {
+    "namespace": "mooncake-bench",
+    "kubecontext": "",
+    "image": "mooncake-runtime-user:latest",
+    "template": "configs/_k8s/templates/benchmark-pod.yaml.tpl",
+    "controller_workspace": "/home/user/Mooncake-Performance",
+    "pod_workspace": "/tmp/Mooncake-Performance"
+  }
+}

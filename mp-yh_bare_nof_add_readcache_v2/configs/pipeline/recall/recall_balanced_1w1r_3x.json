@@ -1,0 +1,4 @@
+{
+  "traffic_mode": "balanced",
+  "qps_multiple": 3
+}

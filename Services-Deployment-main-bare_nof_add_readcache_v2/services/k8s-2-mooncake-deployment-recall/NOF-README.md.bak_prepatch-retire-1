@@ -1,0 +1,23 @@
+# K8s NoF vsegment recall 服务
+
+此服务只部署 `mooncake-nof-recall` 中的 etcd、master 和双节点 Store DaemonSet。每个节点运行一个 SPDK NoF target，暴露两个 namespace；两个 target 各调用两次 `nof_register`，合计向 master 注册四个 NoF segment。`start.sh` 要求 master 日志中至少四次 `MountNoFSegment_slow rc[0]` 才将 `run/deploy.status` 标为 `READY`。
+
+kvtest writer、reader 和压测流程由 `k8s_deploy/mp-yh` 中的 Mooncake-Performance 管理。它使用独立的 benchmark namespace；此服务不启动或管理 kvtest Pod。旧版本遗留的 `mooncake-kvtest-writer` Deployment 会在下次执行 `start.sh` 时从本服务 namespace 清理。
+
+## 前提和启动
+
+先分发 `service.json` 指定的 NoF 镜像，核对两个节点的 `kubernetes.io/hostname`、fabric IP、URMA 设备可见性与 2 MiB hugepages。两个 target 节点都需要 `pagesize=2M` 的 `/dev/hugepages` 挂载和至少 4 GiB 可调度的大页；Kubernetes Pod 不负责修改宿主机页池。
+
+在 Services-Deployment WebUI 设置 `service.json` 中的变量，或在 controller 上运行：
+
+```bash
+TARGET_NODE=computer01 WRITER_NODE=controller \
+TARGET_FABRIC_IP=198.51.100.12 WRITER_FABRIC_IP=198.51.100.11 \
+BDEV_MODE=null bash start.sh
+```
+
+`WRITER_NODE` 是原配置中的第二节点名称；在此服务里它用于第二个 target 和 master 放置，不启动 benchmark writer。master 和两个 target 都从各自 Pod 内可见的 `/dev/uburma/udmac*` 设备自动选第一个；选择结果会写入 Pod 日志。默认 Null bdev 每节点导出两个 namespace。真实 SSD 模式只设置 `BDEV_MODE=nvme SSD_COUNT=N`，每个 target Pod 自动选择 N 块无分区、文件系统、挂载、holder 且容量不少于 `TARGET_CAPACITY_BYTES` 的整盘 NVMe；每块盘导出一个 namespace，两个节点合计注册 `2×N` 个 NoF segment。takeover 在绑定前仍会独立校验系统盘、swap、LVM 和 md；发现 VFIO 已接管的 NVMe 时自动选择直接失败，防止重启后换盘。首次使用前仍须人工核对两个节点的候选盘清单。
+
+镜像内旧版 takeover 脚本由 ConfigMap 的 `k8s-patch_target_nvme_takeover.sh` 在运行时修复 2 MiB 大页使用方式；更新后的源码镜像会直接通过同一入口。Store 的 readiness 检查注册完成标记和 target PID，不依赖 kvtest。target 异常时 Pod 保持 NotReady，便于检查日志和盘状态。
+
+等 `run/deploy.status=READY` 后，从 Mooncake-Performance WebUI 选择 `configs/kvtest/nof/recall_smoke.json` 和 `cluster.2node-nof-recall.json` 运行测试。停止服务执行 `bash stop.sh`；它只删除带本服务标签的 namespace。真实 SSD 模式停止后，另行核对 vfio-pci 接管的盘。

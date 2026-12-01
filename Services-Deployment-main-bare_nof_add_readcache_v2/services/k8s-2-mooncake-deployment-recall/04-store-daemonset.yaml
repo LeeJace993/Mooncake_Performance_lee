@@ -1,0 +1,159 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: ${STORE_DAEMONSET_NAME}
+  namespace: ${MOONCAKE_NAMESPACE}
+  labels:
+    app: mooncake-store
+    role: store
+    ${STORE_MANAGED_LABEL_KEY}: "${STORE_MANAGED_LABEL_VALUE}"
+    ${STORE_SLOT_LABEL_KEY}: "${STORE_SLOT}"
+spec:
+  selector:
+    matchLabels:
+      app: mooncake-store
+      role: store
+      ${STORE_SLOT_LABEL_KEY}: "${STORE_SLOT}"
+  template:
+    metadata:
+      labels:
+        app: mooncake-store
+        role: store
+        ${STORE_MANAGED_LABEL_KEY}: "${STORE_MANAGED_LABEL_VALUE}"
+        ${STORE_SLOT_LABEL_KEY}: "${STORE_SLOT}"
+    spec:
+      # exclude-ssd-v1: only nodes labeled ssd-nvme-ready run the Store
+      # target (e.g. leaves out worker03 which has only 2 bare NVMe disks).
+      # Label nodes with:
+      #   kubectl label node <name> mooncake.openai.com/ssd-nvme-ready=true
+      nodeSelector:
+        mooncake.openai.com/ssd-nvme-ready: "true"
+      hostNetwork: false
+      hostPID: false
+      dnsPolicy: ClusterFirst
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: mooncake-store
+          image: ${MOONCAKE_IMAGE}
+          imagePullPolicy: Never
+          command:
+            - /bin/bash
+            - /home/mooncake/scripts/k8s-run_mooncake_nof_target.sh
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: NOF_NVME_OWNER_UID
+              value: "${MOONCAKE_NAMESPACE_UID}"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: urma_dev
+              value: "${urma_dev}"
+            - name: BDEV_MODE
+              value: "${BDEV_MODE}"
+            - name: STORE_SLOT
+              value: "${STORE_SLOT}"
+            - name: SSD_COUNT
+              value: "${SSD_COUNT}"
+            - name: DISKS_PER_POD
+              value: "${DISKS_PER_POD}"
+            - name: TARGET_CPU_MASK
+              value: "${TARGET_CPU_MASK}"
+            - name: NOF_IOBUF_LARGE_BUFSIZE
+              value: "${NOF_IOBUF_LARGE_BUFSIZE}"
+            - name: NOF_RAID_STRIP_KIB
+              value: "${NOF_RAID_STRIP_KIB}"
+            - name: NOF_READ_CACHE_MIB
+              value: "${NOF_READ_CACHE_MIB}"
+            - name: NOF_READ_CACHE_MAX_IO_KIB
+              value: "${NOF_READ_CACHE_MAX_IO_KIB}"
+            - name: NOF_READ_CACHE_ENABLED
+              value: "${NOF_READ_CACHE_ENABLED}"
+            - name: NOF_READ_CACHE_POPULATE_ON_WRITE
+              value: "${NOF_READ_CACHE_POPULATE_ON_WRITE}"
+            - name: NOF_READ_CACHE_POLICY
+              value: "${NOF_READ_CACHE_POLICY}"
+            - name: NOF_READ_CACHE_PROTECTED_PCT
+              value: "${NOF_READ_CACHE_PROTECTED_PCT}"
+            - name: NOF_WRITE_ACK_POLICY
+              value: "${NOF_WRITE_ACK_POLICY}"
+            - name: NOF_DIRTY_MIB
+              value: "${NOF_DIRTY_MIB}"
+            - name: NOF_MAX_PENDING_WRITES
+              value: "${NOF_MAX_PENDING_WRITES}"
+            - name: NOF_MAX_DIRTY_AGE_US
+              value: "${NOF_MAX_DIRTY_AGE_US}"
+            - name: NOF_TARGET_HUGEPAGES_GIB
+              value: "${NOF_TARGET_HUGEPAGES_GIB}"
+            - name: MASTER_ENDPOINT
+              value: "mooncake-master.${MOONCAKE_NAMESPACE}.svc.cluster.local:17701"
+          ports:
+            - name: nof-target
+              containerPort: 4420
+              protocol: TCP
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: "8"
+              memory: 24Gi
+              hugepages-2Mi: "${NOF_TARGET_HUGEPAGES_GIB}Gi"
+              unifiedbus.com/ub_net_device: 1
+            limits:
+              cpu: "8"
+              memory: 24Gi
+              hugepages-2Mi: "${NOF_TARGET_HUGEPAGES_GIB}Gi"
+              unifiedbus.com/ub_net_device: 1
+          readinessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - 'test -f /tmp/nof-target-registered && kill -0 "$(cat "${NOF_TARGET_PIDFILE:-/var/tmp/nvmf_tgt.pid}")"'
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: host-vfio
+              mountPath: /dev/vfio
+            - name: host-hugepages
+              mountPath: /dev/hugepages
+            - name: mooncake-logs
+              mountPath: /var/log/mooncake/store
+            - name: nof-nvme-claims
+              mountPath: /var/lib/mooncake/nof-nvme-claims
+            - name: startup-scripts
+              mountPath: /home/mooncake/scripts
+              readOnly: true
+      volumes:
+        - name: host-vfio
+          hostPath:
+            path: /dev/vfio
+            type: Directory
+        - name: host-hugepages
+          hostPath:
+            path: /dev/hugepages
+            type: DirectoryOrCreate
+        - name: mooncake-logs
+          hostPath:
+            path: ${MOONCAKE_LOG_PATH}/store/slot-${STORE_SLOT}
+            type: DirectoryOrCreate
+        - name: nof-nvme-claims
+          hostPath:
+            path: /var/lib/mooncake/nof-nvme-claims
+            type: DirectoryOrCreate
+        - name: startup-scripts
+          configMap:
+            name: ${MOONCAKE_SCRIPT_CONFIGMAP}
+            defaultMode: 0555

@@ -1,0 +1,23 @@
+{
+ "scenario": "pipeline",
+ "protocol": "tcp",
+ "work_mode": "rank",
+ "traffic_mode": "pulse",
+ "base_qps": 105,
+ "qps_multiple": 1,
+ "notify_count": 1,
+ "writer": {
+  "count_per_node": 1,
+  "operation": "put_batch",
+  "notify_threads": 2
+ },
+ "reader": {
+  "count_per_node": 1,
+  "operation": "get",
+  "num_threads": 1
+ },
+ "data_size": [
+  "256KB"
+ ],
+ "duration": 5
+}

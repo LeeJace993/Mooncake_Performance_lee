@@ -1,0 +1,11 @@
+{
+  "traffic_mode": "balanced",
+  "qps_multiple": 2,
+  "notify_count": 10,
+  "writer": {
+    "notify_threads": 10
+  },
+  "reader": {
+    "count_per_node": 5
+  }
+}

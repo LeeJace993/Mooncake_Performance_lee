@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# 运行时状态（任务/实例记录）
+data/
+
+# 真实集群配置（从 cluster.example.json 复制，不入库）
+cluster.json
+
+# 前端
+webui/web/node_modules/
+webui/web/dist/
+
+# k8s-1 的本地二进制归档目录（黄区 PC 上会创建，绝不入库、不随部署下发）
+services/k8s-1-distribute-image/archives/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

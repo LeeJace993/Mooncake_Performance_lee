@@ -1,0 +1,18 @@
+{
+  "operation": "get_batch",
+  "client_node": "store1",
+  "data_size": [
+    "1MB"
+  ],
+  "batch_size": 16,
+  "params": [
+    {
+      "num_clients": 1,
+      "num_threads": 1
+    }
+  ],
+  "warmup": {
+    "duration": 5
+  },
+  "work_mode": "get_batch"
+}

@@ -1,0 +1,19 @@
+{
+  "_note": "k8s 通道 global 配置模板（复制为 configs/_k8s/global.json，gitignored）。与 _ssh/global.json 的差异：numa_bind 无效（容器不绑核）；protocol.ub.device 可为 \"auto\"（容器内 urma_admin 自动探测）或显式设备名；pod 内数据/日志路径由 cluster.k8s.pod_workspace 自动派生（pod_workspace/data、pod_workspace/logs）；域名地址在生成 env.sh 前由 controller 上的 kubectl svc / getaddrinfo 解析为 IP。",
+  "_master_type_comment": "master_type（必填）可选 \"http\" 或 \"etcd\"：etcd 激活 etcd_endpoints；http 激活 master_addr + metadata_server（可省略，默认 http://{master_addr}/metadata）。",
+  "master_type": "etcd",
+  "etcd_endpoints": "etcd://mooncake-etcd.mooncake-nof-recall.svc.cluster.local:17779",
+  "master_addr": "",
+  "metadata_server": "",
+  "venv": "",
+  "local_buffer_size": "1GB",
+  "store_total_size": "240GB",
+  "tenant_id": "default",
+  "random_seed": 42,
+  "protocol": {
+    "ub": {
+      "device": "auto"
+    }
+  },
+  "master_metrics_url": "http://mooncake-master.mooncake-nof-recall.svc.cluster.local:17702/metrics"
+}

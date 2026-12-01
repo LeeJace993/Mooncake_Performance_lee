@@ -1,0 +1,17 @@
+{
+  "operation": "put",
+  "client_node": "store1",
+  "data_size": [
+    "1MB"
+  ],
+  "params": [
+    {
+      "num_clients": 1,
+      "num_threads": 1
+    }
+  ],
+  "warmup": {
+    "duration": 5
+  },
+  "work_mode": "put"
+}

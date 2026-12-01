@@ -1,0 +1,56 @@
+{
+  "name": "k8s-2-mooncake-deployment-recall",
+  "description": "NoF vsegment recall：每个可调度节点两个 Store target Pod；v2 Store/client CPU 独立分配",
+  "nodes": [
+    "k8s-controller-2nodes",
+    "k8s-controller-16nodes"
+  ],
+  "allow_duplicate_start": false,
+  "workspace": "/home/user/Services-Deployment/k8s-2-mooncake-deployment-recall-readcache-v2",
+  "start": {
+    "script": "start.sh",
+    "args": [],
+    "log": "k8s-2-mooncake-deployment-recall.log"
+  },
+  "stop": {
+    "script": "stop.sh",
+    "timeout": 200
+  },
+  "deploy": {
+    "files": [
+      "start.sh",
+      "stop.sh",
+      "NOF-README.md",
+      "00-namespace.yaml",
+      "01-etcd.yaml",
+      "02-master.yaml",
+      "03-store-service.yaml",
+      "04-store-daemonset.yaml",
+      "scripts/"
+    ]
+  },
+  "variables": {
+    "TAG": "latest",
+    "MOONCAKE_IMAGE": "",
+    "MOONCAKE_NAMESPACE": "mooncake-nof-recall",
+    "BDEV_MODE": "nvme",
+    "STORE_PER_NODE": "2",
+    "SSD_COUNT": "2",
+    "TARGET_CPU_MASK": "auto",
+    "NOF_IOBUF_LARGE_BUFSIZE": "1048576",
+    "NOF_HUGEPAGES_2MI_GIB": "auto",
+    "NOF_NODE_PREP_TIMEOUT": "180",
+    "urma_dev": "bond",
+    "NOF_RAID_STRIP_KIB": "1024",
+    "NOF_READ_CACHE_MIB": "0",
+    "NOF_READ_CACHE_MAX_IO_KIB": "0",
+    "NOF_READ_CACHE_ENABLED": "1",
+    "NOF_READ_CACHE_POPULATE_ON_WRITE": "0",
+    "NOF_READ_CACHE_POLICY": "lru",
+    "NOF_READ_CACHE_PROTECTED_PCT": "50",
+    "NOF_WRITE_ACK_POLICY": "backend_complete",
+    "NOF_DIRTY_MIB": "0",
+    "NOF_MAX_PENDING_WRITES": "1024",
+    "NOF_MAX_DIRTY_AGE_US": "1000000"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "_note": "k8s 通道 cluster 配置模板（复制为 configs/_k8s/cluster.json 使用，gitignored）。cluster 只包含 controller（执行 kubectl 的入口）；工作 pod 由 benchmark 脚本按场景自动创建。controller.ip=127.0.0.1 时直接本地跑 kubectl（便于 minikube 测试），其他 IP 走 SSH。namespace 由用户固定指定：启动前必须不存在，由编排器创建；运行结束/异常后删除。 非交互 SSH 下建议 controller.kubectl 填绝对路径（controller 上 `command -v kubectl`）；controller.kubeconfig 留空 = ssh_user 的 $HOME/.kube/config，非默认位置时填绝对路径（`echo $KUBECONFIG` / `ls $HOME/.kube/config`）。 store 容量探测不再需要 cluster.json 的 master_metrics_* 参数：在 global.json 配 master_metrics_url（完整 URL 且必须带端口，推荐 svc DNS 形式，如 http://mooncake-master.mooncake.svc.cluster.local:17702/metrics）；k8s 模式经 controller 依次尝试 ClusterIP 直连、endpoints 定位后端 pod 后 kubectl exec 内网 curl，代码不内置任何 host/port 默认值。",
+  "venvs": {},
+  "controller": {
+    "ip": "127.0.0.1",
+    "ssh_user": "root",
+    "ssh_port": 22,
+    "ssh_key": "",
+    "passwd": "",
+    "kubectl": "kubectl",
+    "kubeconfig": ""
+  },
+  "k8s": {
+    "namespace": "mooncake-bench",
+    "kubecontext": "",
+    "image": "<REPLACE-WITH-YOUR-BENCHMARK-IMAGE>",
+    "template": "configs/_k8s/templates/benchmark-pod.yaml.tpl",
+    "controller_workspace": "/tmp/Mooncake-Performance",
+    "pod_workspace": "/tmp/Mooncake-Performance"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "traffic_mode": "pulse",
+  "qps_multiple": 1,
+  "notify_count": 2,
+  "writer": {
+    "notify_threads": 2
+  },
+  "reader": {
+    "count_per_node": 1
+  }
+}

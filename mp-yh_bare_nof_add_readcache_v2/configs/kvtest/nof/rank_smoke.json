@@ -1,0 +1,35 @@
+{
+  "work_mode": "rank",
+  "base_qps": 2,
+  "qps_multiple": 1,
+  "notify_count": 1,
+  "client": {
+    "count_per_node": 1,
+    "process_mode": "split"
+  },
+  "writer": {
+    "operation": "upsert_from",
+    "num_threads": 1,
+    "notify_threads": 1,
+    "port_base": 19101
+  },
+  "reader": {
+    "operation": "get_buffer",
+    "num_threads": 1,
+    "port_base": 19201
+  },
+  "store_count_per_node": 1,
+  "data_size": [
+    "8MB"
+  ],
+  "duration": 600,
+  "kvtest": {
+    "binary": "/home/Mooncake/outputs/bin/mooncake_kvtest",
+    "local_port_base": 12500,
+    "key_pool_size": 16,
+    "replica_num": 1,
+    "verify_level": "size",
+    "whole_pool_register": true,
+    "require_success": true
+  }
+}

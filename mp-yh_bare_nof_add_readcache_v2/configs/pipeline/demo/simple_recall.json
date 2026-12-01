@@ -1,0 +1,31 @@
+{
+  "scenario": "pipeline",
+  "work_mode": "recall",
+  "protocol": "ub",
+  "traffic_mode": "pulse",
+  "base_qps": 35,
+  "qps_multiple": 1,
+  "notify_count": 1,
+  "writer": {
+    "count_per_node": 1,
+    "operation": "put_batch",
+    "notify_threads": 1
+  },
+  "reader": {
+    "count_per_node": 1,
+    "operation": "get",
+    "num_threads": 1
+  },
+  "data_size": [
+    "512KB"
+  ],
+  "key_prefix": "mc_bench",
+  "notify_pipeline": [
+    "get"
+  ],
+  "warmup": {
+    "duration": 3
+  },
+  "duration": 10,
+  "batch_size": 1
+}

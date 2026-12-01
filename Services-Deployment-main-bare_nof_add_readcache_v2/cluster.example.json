@@ -1,0 +1,14 @@
+{
+  "defaults": {
+    "username": "root",
+    "port": 22,
+    "private_key": "~/.ssh/id_rsa",
+    "connect_timeout": 10,
+    "sudo": false
+  },
+  "nodes": [
+    { "name": "node1", "ip": "198.51.100.14" },
+    { "name": "node2", "ip": "198.51.100.15" },
+    { "name": "node3", "ip": "198.51.100.16", "sudo": true }
+  ]
+}

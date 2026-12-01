@@ -1,0 +1,15 @@
+{
+  "scenario": "basic",
+  "protocol": "ub",
+  "operation": "get_into",
+  "work_mode": "get_into",
+  "client_node": "store1",
+  "key_prefix": "nof_b1t1_into",
+  "key_count": 256,
+  "data_size": ["8MB"],
+  "batch_size": 1,
+  "target_qps": null,
+  "duration": 60,
+  "warmup": {"duration": 5},
+  "params": [{"num_clients": 1, "num_threads": 1}]
+}

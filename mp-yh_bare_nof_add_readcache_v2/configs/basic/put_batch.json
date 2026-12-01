@@ -1,0 +1,5 @@
+{
+  "operation": "put_batch",
+  "work_mode": "put_batch",
+  "batch_size": 16
+}

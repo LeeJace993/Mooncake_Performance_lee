@@ -1,0 +1,6 @@
+{
+  "operation": "put_batch/get_batch",
+  "work_mode": "mixed",
+  "put_ratio": 0.5,
+  "batch_size": 8
+}

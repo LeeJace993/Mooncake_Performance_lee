@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BIN=/home/Mooncake/outputs/bin
+SPDK=/home/mooncake/spdk
+NQN="${NOF_TARGET_NQN:-nqn.2026-01.io.spdk:urma-gpu-test}"
+TARGET_PORT="${NOF_TARGET_PORT:-4420}"
+TARGET_PIDFILE="${NOF_TARGET_PIDFILE:-/var/tmp/nvmf_tgt.pid}"
+
+: "${TARGET_FABRIC_IP:?set the target fabric IP}"
+: "${MASTER_ENDPOINT:?set the master RPC endpoint}"
+: "${TARGET_CAPACITY_BYTES:?set the registered capacity}"
+[[ "${TARGET_CPU_MASK:-0x3}" =~ ^0x[0-9a-fA-F]+$ ]] || { echo 'invalid TARGET_CPU_MASK' >&2; exit 1; }
+[[ "$TARGET_PORT" =~ ^[0-9]+$ ]] && (( TARGET_PORT >= 1 && TARGET_PORT <= 65535 )) || {
+    echo 'invalid NOF_TARGET_PORT' >&2; exit 1;
+}
+if [[ "$NQN" != nqn.2026-01.io.spdk:urma-gpu-test || "$TARGET_PORT" != 4420 ||
+      "$TARGET_PIDFILE" != /var/tmp/nvmf_tgt.pid ||
+      "${NOF_TARGET_RPC_SOCKET:-/var/tmp/spdk.sock}" != /var/tmp/spdk.sock ]]; then
+    grep -q 'NOF_TARGET_NQN' "$SPDK/target_nvme_takeover.sh" || {
+        echo 'custom NoF target identity requires a rebuilt SPDK image' >&2
+        exit 1
+    }
+fi
+export NOF_HUGEPAGES_MODE=verify
+source /home/mooncake/scripts/k8s-select_nof_urma.sh
+URMA_DEVICE="$(select_nof_urma_device)"
+export URMA_DEVICE
+echo "Selected target URMA_DEVICE=$URMA_DEVICE"
+
+export LD_LIBRARY_PATH="${BIN%/bin}/lib:/usr/lib64:/usr/lib64/urma:${LD_LIBRARY_PATH:-}"
+export PYTHONPATH="$SPDK/python:${PYTHONPATH:-}"
+export SPDK_URMA_DEV_NAME="$URMA_DEVICE"
+export SPDK_URMA_CAPSULE_TRANSPORT=urma
+
+[[ -x "$BIN/nof_register" ]] || {
+    echo 'NoF register binary is missing' >&2
+    exit 1
+}
+[[ -x "$SPDK/bin/nvmf_tgt" && -x "$SPDK/scripts/rpc.py" ]] || {
+    echo 'SPDK target or RPC script is missing from the image' >&2
+    exit 1
+}
+# The image stores nvmf_tgt under spdk/bin; takeover expects build/bin.
+mkdir -p /opt/spdk/build
+ln -sfn "$SPDK/bin" /opt/spdk/build/bin
+ln -sfn "$SPDK/scripts" /opt/spdk/scripts
+ln -sfn "$SPDK/python" /opt/spdk/python
+
+args=(-p urma -i "$TARGET_FABRIC_IP" -N "$URMA_DEVICE" -w /opt/spdk
+      -L /usr/lib64 -y -m "${TARGET_CPU_MASK:-0x3}" -I 4096,8192,256,8388608 -O 8388608 -C 64)
+case "${BDEV_MODE:-null}" in
+    null) args+=(-Z) ;;
+    nvme)
+        [[ "${SSD_COUNT:-}" =~ ^[1-9][0-9]*$ ]] || { echo 'SSD_COUNT must be positive' >&2; exit 1; }
+        selected_disks="$(python3 /home/mooncake/scripts/k8s-select_nvme_disks.py \
+            "$SSD_COUNT" "$TARGET_CAPACITY_BYTES")"
+        args+=(-d "$selected_disks")
+        if (( SSD_COUNT > 1 )); then
+            # Rank exports one NoF namespace; aggregate N SSDs behind RAID0.
+            args+=(-R 128)
+        fi ;;
+    *) echo "invalid BDEV_MODE=$BDEV_MODE" >&2; exit 1 ;;
+esac
+
+stop_children() {
+    [[ -z "${target_pid:-}" ]] || kill "$target_pid" 2>/dev/null || true
+}
+trap stop_children EXIT
+trap 'exit 143' TERM INT
+
+READY_MARKER=/tmp/nof-target-registered
+rm -f "$READY_MARKER"
+patched_takeover=/tmp/target_nvme_takeover_patched.sh
+if ! bash /home/mooncake/scripts/k8s-patch_target_nvme_takeover.sh \
+        "$SPDK/target_nvme_takeover.sh" "$patched_takeover"; then
+    echo 'NoF takeover patch failed; leaving Pod NotReady for diagnosis' >&2
+    while :; do sleep 30; done
+fi
+if ! bash "$patched_takeover" "${args[@]}"; then
+    echo 'NoF takeover failed; leaving Pod NotReady for diagnosis' >&2
+    while :; do sleep 30; done
+fi
+if [[ ! -f "$TARGET_PIDFILE" ]] || ! kill -0 "$(cat "$TARGET_PIDFILE")"; then
+    echo 'NoF target PID missing or dead; leaving Pod NotReady' >&2
+    while :; do sleep 30; done
+fi
+target_pid="$(cat "$TARGET_PIDFILE")"
+
+# nof_register can exit 0 even if the master failed to attach. The deployment
+# monitor accepts only MountNoFSegment_slow rc[0] in the master log.
+if ! "$BIN/nof_register" "$NQN" 1 "$TARGET_FABRIC_IP" "$TARGET_PORT" URMA \
+    "$MASTER_ENDPOINT" "$TARGET_CAPACITY_BYTES"; then
+    echo 'NoF register failed; leaving Pod NotReady for diagnosis' >&2
+    while :; do sleep 30; done
+fi
+echo 'Registration returned; waiting for master mount confirmation in start.sh'
+
+touch "$READY_MARKER"
+while kill -0 "$target_pid" 2>/dev/null; do sleep 5; done
+rm -f "$READY_MARKER"
+echo 'NoF target exited; leaving Pod NotReady for diagnosis' >&2
+while :; do sleep 30; done

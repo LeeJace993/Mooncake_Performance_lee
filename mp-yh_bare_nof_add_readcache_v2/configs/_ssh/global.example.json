@@ -1,0 +1,29 @@
+{
+  "_master_type_comment": "master_type（必填）可选 \"http\" 或 \"etcd\"：etcd 激活 etcd_endpoints（同一 etcd:// URI 传给 setup 的 metadata_server 与 master_server_addr）；http 激活 master_addr + metadata_server（metadata_server 可省略，默认 http://{master_addr}/metadata）。两套地址可同时填写，仅被选中的一套生效，另一套仅存档。venv 字段填 cluster.json venvs 中的名称。",
+  "master_type": "http",
+  "etcd_endpoints": "etcd://198.51.100.14:2379;198.51.100.15:2379",
+  "master_addr": "127.0.0.1:50051",
+  "metadata_server": "http://127.0.0.1:9999/metadata",
+  "mooncake_store_nodes": [
+    "store1"
+  ],
+  "venv": "mooncake-benchmark",
+  "numa_bind": true,
+  "protocol": {
+    "ub": {
+      "device": "bonding_dev_0"
+    }
+  },
+  "local_buffer_size": 1073741824,
+  "_pipeline_comment": "pipeline 可选调优：key_space_ratio = 可写 key 空间占 effective store 的比例（默认 0.9，必须 0<r<1，越小越安全）；require_clean_store=true 时 remove-keys 后 store 仍非空会直接失败（默认仅 WARN，用于排查跨 run 残留）。",
+  "pipeline": {
+    "key_space_ratio": 0.9,
+    "require_clean_store": false
+  },
+  "store_total_size": "",
+  "tenant_id": "default",
+  "random_seed": 42,
+  "remote_dir": "/tmp/mooncake_bench",
+  "remote_data_dir": "/tmp/mooncake_bench/data",
+  "remote_results_dir": "/tmp/mooncake_bench/results"
+}
