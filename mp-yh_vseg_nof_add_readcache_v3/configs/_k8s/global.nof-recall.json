@@ -1,0 +1,18 @@
+{
+  "_note": "Recall bond + NVMe: 128 MiB ordinary UB client pool; explicit hugepage resource budget is separate.",
+  "_master_type_comment": "Client setup discovers the master via etcd; whole-pool registration reuses the connected client (requires rebuilt kvtest).",
+  "master_type": "etcd",
+  "etcd_endpoints": "etcd://mooncake-etcd.mooncake-nof-recall.svc.cluster.local:17779",
+  "venv": "",
+  "local_buffer_size": "128MB",
+  "store_total_size": "",
+  "store_capacity_source": "vsegment",
+  "tenant_id": "default",
+  "random_seed": 42,
+  "protocol": {
+    "ub": {
+      "device": "auto"
+    }
+  },
+  "master_metrics_url": "http://mooncake-master.mooncake-nof-recall.svc.cluster.local:17702/metrics"
+}

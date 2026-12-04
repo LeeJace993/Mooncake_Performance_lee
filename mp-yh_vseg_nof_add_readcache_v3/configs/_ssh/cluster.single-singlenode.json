@@ -1,0 +1,13 @@
+{
+  "_note": "Single-node diagnostic cluster: launch one writer and one reader on node3 only.",
+  "venv": "/home/user/venvs/mc-user/bin/python",
+  "nodes": {
+    "reader_node3": {
+      "ip": "198.51.100.4",
+      "fabric_ip": "198.51.100.30",
+      "ssh_user": "root",
+      "ssh_port": 22,
+      "ssh_key": ""
+    }
+  }
+}
